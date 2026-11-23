@@ -1,0 +1,11 @@
+experimento,banco,variacao,metrica,valor
+e00,nulo,line-protocol,pontos_s,8263609.207162831
+e00,nulo,line-protocol,MiB_s,1058.9362881514028
+e00,nulo,line-protocol,MiB,1383.9608850479126
+e00,nulo,line-protocol,segundos,1.3069349879999947
+e00,nulo,line-protocol,erros,0
+e00,nulo,arrowstream,pontos_s,9540097.060629467
+e00,nulo,arrowstream,MiB_s,656.0781389470625
+e00,nulo,arrowstream,MiB,742.722412109375
+e00,nulo,arrowstream,segundos,1.132063954000003
+e00,nulo,arrowstream,erros,0

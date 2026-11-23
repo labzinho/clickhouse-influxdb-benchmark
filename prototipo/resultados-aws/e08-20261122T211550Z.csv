@@ -1,0 +1,9 @@
+experimento,banco,variacao,metrica,valor
+e08,influxdb,parquet_limite5000,linhas_resultado,310
+e08,influxdb,parquet_limite5000,p50_ms,1525.3757775003578
+e08,influxdb,parquet_limite5000,p95_ms,1544.7243810502641
+e08,influxdb,parquet_limite5000,p99_ms,1548.9471418102494
+e08,influxdb,parquet_limite5000,parquet_arquivos,4321
+e08,influxdb,parquet_limite5000,cpu_avg_pct,77.31552574987856
+e08,influxdb,parquet_limite5000,cpu_max_pct,82.87153652399918
+e08,influxdb,parquet_limite5000,mem_max_gib,0.8949089050292969

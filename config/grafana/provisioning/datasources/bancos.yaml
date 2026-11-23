@@ -1,0 +1,29 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    isDefault: true
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    jsonData:
+      host: ${CLICKHOUSE_HOST}
+      port: 8123
+      protocol: http
+      username: default
+      defaultDatabase: default
+    secureJsonData:
+      password: bench
+  - name: InfluxDB
+    uid: influxdb
+    type: influxdb
+    access: proxy
+    # SQL via FlightSQL, multiplexado na porta 8181
+    url: http://${INFLUXDB_HOST}:8181
+    jsonData:
+      version: SQL
+      dbName: bench
+      insecureGrpc: true

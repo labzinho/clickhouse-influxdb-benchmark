@@ -1,0 +1,280 @@
+{
+  "uid": "sala-de-controle",
+  "title": "Sala de controle (E7): os dois bancos lado a lado",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "editable": true,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "ClickHouse · Temperatura média por site (10 s)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "rawSql": "SELECT toStartOfInterval(time, INTERVAL 10 SECOND) AS t, site, avg(temperatura) AS temperatura\nFROM telemetria\nWHERE time > now64(9) - INTERVAL 15 MINUTE\nGROUP BY t, site\nORDER BY t, site",
+          "format": 0,
+          "queryType": "timeseries"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "InfluxDB · Temperatura média por site (10 s)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawSql": "SELECT date_bin(INTERVAL '10 seconds', time) AS time, site, avg(temperatura) AS temperatura\nFROM telemetria\nWHERE time > now() - INTERVAL '15 minutes'\nGROUP BY 1, 2\nORDER BY 1, 2",
+          "rawQuery": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "barchart",
+      "title": "ClickHouse · Vibração máxima por modelo (1 h)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "rawSql": "SELECT modelo, max(vibracao) AS vibracao\nFROM telemetria\nWHERE time > now64(9) - INTERVAL 1 HOUR\nGROUP BY modelo\nORDER BY modelo",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "xField": "modelo"
+      }
+    },
+    {
+      "id": 4,
+      "type": "barchart",
+      "title": "InfluxDB · Vibração máxima por modelo (1 h)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawSql": "SELECT modelo, max(vibracao) AS vibracao\nFROM telemetria\nWHERE time > now() - INTERVAL '1 hour'\nGROUP BY modelo\nORDER BY modelo",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "xField": "modelo"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "ClickHouse · Pontos por minuto (1 h)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "rawSql": "SELECT toStartOfMinute(time) AS t, count() AS pontos\nFROM telemetria\nWHERE time > now64(9) - INTERVAL 1 HOUR\nGROUP BY t\nORDER BY t",
+          "format": 0,
+          "queryType": "timeseries"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "InfluxDB · Pontos por minuto (1 h)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawSql": "SELECT date_bin(INTERVAL '1 minute', time) AS time, count(*) AS pontos\nFROM telemetria\nWHERE time > now() - INTERVAL '1 hour'\nGROUP BY 1\nORDER BY 1",
+          "rawQuery": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "ClickHouse · Os 10 sensores mais quentes (15 min)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "rawSql": "SELECT device_id, avg(temperatura) AS temperatura\nFROM telemetria\nWHERE time > now64(9) - INTERVAL 15 MINUTE\nGROUP BY device_id\nORDER BY temperatura DESC\nLIMIT 10",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "InfluxDB · Os 10 sensores mais quentes (15 min)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawSql": "SELECT device_id, avg(temperatura) AS temperatura\nFROM telemetria\nWHERE time > now() - INTERVAL '15 minutes'\nGROUP BY device_id\nORDER BY temperatura DESC\nLIMIT 10",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ],
+  "tags": [
+    "laboratorio"
+  ]
+}

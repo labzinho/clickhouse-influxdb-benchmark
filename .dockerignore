@@ -1,0 +1,8 @@
+.venv
+data
+results
+prototipo
+diagramas
+*.md
+!caderno/*.md
+!casos/*.md

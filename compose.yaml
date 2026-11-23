@@ -1,0 +1,107 @@
+# Execução local (Apêndice do README). Os números NÃO são comparáveis aos da EC2:
+# aqui os dois bancos e o gerador dividem a mesma máquina.
+#   docker compose up -d --build      IDE em http://localhost:8080, Grafana em http://localhost:3000
+#   docker compose down -v            remove tudo, inclusive os dados
+
+x-bench-env: &bench-env
+  CLICKHOUSE_HOST: clickhouse
+  INFLUXDB_HOST: influxdb
+  CLICKHOUSE_NODE: http://node-exporter:9100/metrics
+  INFLUXDB_NODE: http://node-exporter:9100/metrics
+  NULL_URL: http://nullsink:8099/
+  BENCH_CONTROL: docker
+  CONTROLE: /controle
+  INFLUXDB_CONTAINER: bench-influxdb
+
+services:
+  clickhouse:
+    container_name: bench-clickhouse
+    image: clickhouse/clickhouse-server:26.10.4.207
+    environment:
+      CLICKHOUSE_PASSWORD: bench
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - ch-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8123/ping"]
+      interval: 3s
+      retries: 40
+
+  influxdb:
+    container_name: bench-influxdb
+    image: influxdb:3.12.3-core
+    restart: unless-stopped
+    # as flags extras do `influxdb3 serve` vêm de /controle/influxdb.args (bench restart influxdb ...)
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - exec influxdb3 serve --node-id node0 --object-store file --data-dir /var/lib/influxdb3/data
+        --without-auth $(cat /controle/influxdb.args 2>/dev/null)
+    volumes:
+      - ix-data:/var/lib/influxdb3
+      - controle:/controle:ro
+    healthcheck:
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8181/health"]
+      interval: 3s
+      retries: 40
+
+  hub:
+    container_name: bench-hub
+    build: { context: ., dockerfile: hub/Dockerfile }
+    image: bench-hub:local
+    user: root  # para usar o socket do Docker (bench restart)
+    environment: *bench-env
+    ports: ["8080:8080"]
+    volumes:
+      - controle:/controle
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ix-data:/influxdb-dados:ro  # X2: o hub lê os Parquet do InfluxDB direto do volume
+    depends_on:
+      clickhouse: { condition: service_healthy }
+      influxdb: { condition: service_healthy }
+
+  historico:  # carrega a base `historico` uma vez, como o boot das EC2
+    image: bench-hub:local
+    environment: *bench-env
+    entrypoint: ["bench", "historico"]
+    restart: "no"
+    depends_on:
+      hub: { condition: service_started }
+      influxdb: { condition: service_healthy }
+
+  nullsink:  # endpoint nulo do E0
+    image: nginx:1.29-alpine
+    command: ["/bin/sh", "-c", "printf 'server { listen 8099; client_max_body_size 64m; location / { return 204; } }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]
+
+  node-exporter:
+    image: prom/node-exporter:v1.10.2
+    command: ["--path.procfs=/host/proc", "--path.sysfs=/host/sys", "--path.rootfs=/host/root"]
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    volumes:
+      - ./config/prometheus/prometheus-local.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:13.0
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/recursos.json
+      PROMETHEUS_URL: http://prometheus:9090
+      CLICKHOUSE_HOST: clickhouse
+      INFLUXDB_HOST: influxdb
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  ch-data:
+  ix-data:
+  controle:

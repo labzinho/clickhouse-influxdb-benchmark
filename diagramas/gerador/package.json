@@ -1,0 +1,8 @@
+{
+  "name": "diagramas-gerador",
+  "private": true,
+  "type": "module",
+  "description": "Gera os .excalidraw + .svg dos diagramas com a API de skeleton do Excalidraw num Chrome headless",
+  "scripts": { "gerar": "node export-all.mjs .." },
+  "dependencies": { "puppeteer-core": "^23.0.0" }
+}

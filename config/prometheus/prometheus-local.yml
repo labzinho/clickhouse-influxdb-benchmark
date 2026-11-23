@@ -1,0 +1,8 @@
+# Execução local: os dois bancos dividem a mesma máquina, então há um só node_exporter.
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels: { maquina: local }
