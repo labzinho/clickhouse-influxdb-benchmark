@@ -1,0 +1,9 @@
+experimento,banco,variacao,metrica,valor
+e08,influxdb,memoria,linhas_resultado,310
+e08,influxdb,memoria,p50_ms,174791.7609189999
+e08,influxdb,memoria,p95_ms,175985.68109199993
+e08,influxdb,memoria,p99_ms,176091.80732959992
+e08,influxdb,memoria,parquet_arquivos,0
+e08,influxdb,memoria,cpu_avg_pct,26.289701366824325
+e08,influxdb,memoria,cpu_max_pct,100.0
+e08,influxdb,memoria,mem_max_gib,4.573017120361328

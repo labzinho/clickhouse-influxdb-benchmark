@@ -127,3 +127,26 @@ No local (12 vCPU), os números foram: CH ajustado 115 ms; InfluxDB em memória 
 - **X3 (pedidos):** recente parecido nos dois (~12 ms); receita diária em 30 dias, ClickHouse 62 ms × InfluxDB 488 ms.
 - **X4:** com o `async_insert` padrão e `wait=1`, o ClickHouse confirma cada lote em ~200 ms, então 8 clientes fazem ~40 lotes/s, qualquer que seja o tamanho; com `async_insert=0`, ~800 lotes/s com lotes pequenos (e mais parts). O InfluxDB confirma ~8 lotes/s com 8 clientes (o flush de 1 s). **Lotes de 100 mil pontos são recusados pelo InfluxDB**: passam de 10 MB, o `--max-http-request-size` padrão.
 - **X5:** localmente, sem limpar o cache do sistema operacional, frio ≈ quente nos dois (o InfluxDB reiniciado, 622 × 599 ms). O efeito do disco só aparece nas EC2, onde o agente esvazia o cache de páginas.
+
+## Ensaio completo com o `launch-lab.sh` (23 e 24/11/2026)
+
+O `launch-lab.sh` rodou sem alterações de fluxo na conta pessoal (3 × m5.xlarge, us-east-1), com `REPO_TARBALL` apontando para um tarball temporário no S3, `INSTANCE_PROFILE=""`, `KEY_NAME` (novo, para o SSH do ensaio), `EXTRA_TAGS` e `AUTO_TERMINATE_MIN`. Os logs e CSVs estão em [`resultados-ensaio/`](resultados-ensaio/) (os CSVs da parte A se perderam com a instância; as tabelas estão em `seq-a.log`).
+
+| | 23/11 (parte A: E2 a E7) | 24/11 (parte B: gen, E0, E1, E8 a E10, X1 a X5) |
+|---|---|---|
+| Boot até o histórico carregado | ~5 min | ~5 min |
+| Custo (Cost Explorer) | US$ 2,02 (a parte B se perdeu: ver abaixo) | ~US$ 0,90 (1 h 30 min) |
+
+**Achados do ensaio**
+- **O ambiente funciona de ponta a ponta:** IDE (8080), Grafana (3000, três datasources, dois dashboards), Prometheus com os dois `node_exporter`, agente nas máquinas dos bancos (`restart`, `drop-caches`, `arquivo`).
+- **O histórico só vira Parquet ~1 h depois do boot** (às 10:31 para uma carga às 09:31): o E8 tem de esperar por isso. O README agora avisa para planejar a aula pelo relógio.
+- **O snapshot persiste tudo o que está no buffer**, inclusive a base `bench` do E1. Na sequência do aluno, as escritas do E2 ao E7 disparam snapshots, e o antigo E8.3 ("rode na base `bench` se não passou 1 h desde o E1") mediria Parquet, não memória. O E8.3 passou a usar `--carregar` (recarrega 30 dias numa base `memoria`) com o snapshot suspenso por `bench restart influxdb --wal-files-per-snapshot 100000 --force-snapshot-max-age 24h`: 175 s com 0 arquivos Parquet, como no protótipo.
+- **E2:** com os sensores dessincronizados, a confirmação padrão do InfluxDB é ~0,5 s no p50 e ~1 s no p99 (o protótipo mostrava ~1 s por causa dos sensores sincronizados com o flush).
+- **E7:** o InfluxDB já satura com 10 usuários (2,5 de 8 consultas/s, CPU em 100 %); o ClickHouse atende 10 com folga e satura com 50.
+- **E9:** ClickHouse 50 a 280 ms; InfluxDB 0,8 a 1,8 s, com o histórico em Parquet. No ensaio local, com os pedidos ainda na memória, o InfluxDB levava ~50 s.
+
+**Bugs encontrados e corrigidos**
+- **X1 via só 25 % das séries:** o gerador arredondava o fim dos dados para o passo, que com 1 ponto por série é de 1 h; a "última hora" da consulta cortava 75 %. O E5 gera agora 50 min terminando no instante da carga. Com a correção, o X1 mostra 1 milhão de grupos.
+- **E8 quebrava quando o InfluxDB recusava a consulta** (retorno do caminho de erro). E o E8 rodava a consulta uma vez a mais só para contar as linhas: no E8.3 eram 3 min a mais.
+- **`bench run` sem o `bench gen` antes** dava um traceback; agora diz para rodar o `bench gen`.
+- **Primeira tentativa da parte B (23/11):** não terminou antes do autoencerramento, e o log estava na instância. Na repetição, cada passo ganhou timeout e o log foi copiado para fora a cada minuto. A causa não foi confirmada; a mais provável é o E8 ter rodado contra o histórico ainda na memória (12 execuções de ~3 min).

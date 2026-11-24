@@ -25,7 +25,9 @@ def run(args):
     ddl = config.sql("clickhouse/telemetria.sql")
     for s in [int(x) for x in args.series.split(",")]:
         por_serie = PONTOS // s
-        t = gen.telemetria(devices=s, step_s=3600 / por_serie, span_s=3600, seed=7)
+        # 50 min terminando agora (sem arredondar para o passo, que chega a 1 h com 1 milhão de séries):
+        # assim todos os pontos ainda estão dentro da "última hora" da consulta, minutos depois da carga
+        t = gen.telemetria(devices=s, step_s=3000 / por_serie, span_s=3000, seed=7, end_ns=time.time_ns())
         print(f"  {s:,} séries × {por_serie} pontos = {t.num_rows:,} pontos".replace(",", " "))
 
         # ---------------- ClickHouse: device_id String × LowCardinality(String)

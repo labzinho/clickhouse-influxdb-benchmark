@@ -3,12 +3,9 @@ Author: Prof. Barbosa<br>
 Contact: infobarbosa@gmail.com<br>
 Github: [infobarbosa](https://github.com/infobarbosa)
 
-> **Em construção.** Este README já descreve o laboratório completo, mas nem tudo existe ainda:
-> - **Implementados:** o harness inteiro (E0 a E10, `gen`, `historico`, `produce`, `sql`, `reset`, `restart`), o `launch-lab.sh`, a imagem do hub ([`hub/Dockerfile`](hub/Dockerfile)), o `compose.yaml` e os dashboards do Grafana.
-> - **Validados em EC2** (protótipo de 22/11/2026, [`prototipo/RESULTADOS.md`](prototipo/RESULTADOS.md)): E0, E1, E2 e E8; as saídas esperadas deles são reais. As do E8 foram reunidas de três execuções separadas.
-> - **Validados só localmente:** E3 a E7, E9 e E10. A saída esperada aparece como *a preencher no ensaio*; o "O que observar" descreve o comportamento visto no teste local.
-> - **Extras X1 a X5:** implementados e testados localmente.
-> - **A fazer:** o ensaio completo com o `launch-lab.sh` na AWS e publicar a imagem do hub no `ghcr.io`.
+> **Em construção.** O laboratório está completo e foi ensaiado de ponta a ponta com o `launch-lab.sh` em 23 e 24/11/2026: E0 a E10 e os extras X1 a X5 rodaram nas três EC2, e as saídas esperadas deste README são as desse ensaio (detalhes em [`prototipo/RESULTADOS.md`](prototipo/RESULTADOS.md)). Falta publicar a imagem do hub no `ghcr.io`; até lá, cada hub constrói a sua no boot (o ambiente fica pronto em ~5 min).
+>
+> **Planeje a aula pelo relógio:** o E8 precisa da base `historico` já persistida em Parquet, o que acontece ~1 h depois do boot (seção [E1.2](#e1-carga-histórica-em-lote--disco)). Suba o ambiente no início da aula e chegue ao E8 depois disso.
 
 ## Objetivo
 Comparar, **nas mesmas condições e com os mesmos dados**, o [ClickHouse](https://clickhouse.com) e o [InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/), e descobrir com os próprios números **para qual caso de uso cada um é a melhor escolha**.
@@ -221,7 +218,25 @@ duckdb -c "SELECT * FROM 'data/telemetria.parquet' LIMIT 5;
 
 ```
 
-Output esperado: *a preencher no ensaio* (5 linhas de amostra; `10800000` linhas, `500` devices e 30 dias entre o mínimo e o máximo).
+Output esperado (as datas são as do dia em que você roda):
+```
+┌────────────────────────────┬─────────┬─────────┬───────────┬─────────────┬─────────┬──────────┬─────────┐
+│            time            │  site   │ modelo  │ device_id │ temperatura │ umidade │ vibracao │ bateria │
+│       timestamptz_ns       │ varchar │ varchar │  varchar  │   double    │ double  │  double  │ double  │
+├────────────────────────────┼─────────┼─────────┼───────────┼─────────────┼─────────┼──────────┼─────────┤
+│ 2026-10-25 09:32:00.793+00 │ site-01 │ A100    │ dev-00051 │       29.75 │    46.0 │    1.252 │    36.4 │
+│ 2026-10-25 09:32:00.969+00 │ site-02 │ C300    │ dev-00422 │       27.04 │    45.3 │    1.419 │    29.1 │
+│ 2026-10-25 09:32:01.084+00 │ site-04 │ E500    │ dev-00394 │        28.9 │    47.5 │    0.982 │    93.6 │
+│ 2026-10-25 09:32:01.576+00 │ site-04 │ A100    │ dev-00204 │       27.52 │    46.0 │    1.014 │    38.0 │
+│ 2026-10-25 09:32:01.935+00 │ site-08 │ D400    │ dev-00238 │       28.03 │    46.9 │    1.793 │    40.6 │
+└────────────────────────────┴─────────┴─────────┴───────────┴─────────────┴─────────┴──────────┴─────────┘
+┌──────────┬─────────┬────────────────────────────┬────────────────────────────┐
+│  linhas  │ devices │        min("time")         │        max("time")         │
+│  int64   │  int64  │       timestamptz_ns       │       timestamptz_ns       │
+├──────────┼─────────┼────────────────────────────┼────────────────────────────┤
+│ 10800000 │     500 │ 2026-10-25 09:32:00.793+00 │ 2026-11-24 09:31:59.707+00 │
+└──────────┴─────────┴────────────────────────────┴────────────────────────────┘
+```
 
 ### 2.b. As três tabelas do ClickHouse
 No InfluxDB não há o que criar: a tabela `telemetria` nasce da primeira escrita. No ClickHouse, o E1 cria **três** versões da mesma tabela:
@@ -332,7 +347,15 @@ bench sql influxdb --database historico \
 
 ```
 
-Output esperado: *a preencher no ensaio*. No protótipo foram **4.320 arquivos** (30 dias × 144 janelas de 10 min), 196 MiB, **19,0 bytes/ponto**.
+Output esperado:
+```
+  arquivos  linhas    mib     bytes_por_ponto
+  --------  --------  ------  ---------------
+      4320  10800000  195.72               19
+  (1 linhas)
+```
+
+São **4.320 arquivos** (30 dias × 144 janelas de 10 min) e **19 bytes/ponto**, contra 10,8 no ClickHouse ajustado. Se aparecer `0`, a base ainda não foi persistida: o snapshot acontece ~1 h depois da carga do boot (ou antes, se houver bastante escrita no meio). Volte a esta consulta mais tarde.
 
 **Por quê.**
 - Compressão colunar depende de **ordem**. Com `ORDER BY time`, pontos de 500 sensores se intercalam; com `ORDER BY (site, device_id, time)`, os valores vizinhos são da mesma série e mudam pouco. O `device_id`, por exemplo, cai de 1,5 para 0,01 byte por ponto.
@@ -366,13 +389,18 @@ bench run e02 --sensors 200 --duration 60
 
 Output esperado:
 ```
-  banco       variação        ok_s  erros  ack_p50_ms  ack_p99_ms  atraso_p50_ms  atraso_p99_ms  parts_particao_pico  cpu_avg_pct
+  clickhouse sync: 200 sensores × 60s...
+  clickhouse async_wait: 200 sensores × 60s...
+  clickhouse async_nowait: 200 sensores × 60s...
+  influxdb padrao: 200 sensores × 60s...
+  influxdb no_sync: 200 sensores × 60s...
+  banco       variação      ok_s    erros  ack_p50_ms  ack_p99_ms  atraso_p50_ms  atraso_p99_ms  parts_particao_pico  cpu_avg_pct
   ----------  ------------  ------  -----  ----------  ----------  -------------  -------------  -------------------  -----------
-  clickhouse  sync          199.91      0       5.094       81.92          5.185          82.18                   40        54.75
-  clickhouse  async_wait    199.82      0      117.74      212.73         117.84         213.68                    7        15.64
-  clickhouse  async_nowait  200.01      0       1.567       2.701          1.634          2.802                    8        13.12
-  influxdb    padrao        195.32      0      990.57       1 130          1 482          2 242                             0.868
-  influxdb    no_sync       200.01      0       0.862       1.401          0.933          1.585                             0.390
+  clickhouse  sync          200.00      0       4.366      133.77          4.444         137.47                    8        42.33
+  clickhouse  async_wait    199.34      0      120.17      220.39         120.26         222.45                    6        9.948
+  clickhouse  async_nowait  200.01      0       1.613       3.081          1.685          3.374                    6        8.585
+  influxdb    padrao        199.04      0      543.16       1 021         543.23          1 038                             2.545
+  influxdb    no_sync       200.01      0       0.962       1.885          1.030          1.981                             0.613
 ```
 
 As duas latências:
@@ -380,9 +408,9 @@ As duas latências:
 - **`atraso`**: do instante em que o sensor *deveria* ter enviado até a resposta. Inclui a fila que se forma quando o sensor não consegue manter o ritmo.
 
 **O que observar.**
-1. **ClickHouse síncrono:** a confirmação mais rápida com durabilidade (5 ms), mas a CPU do servidor vai a **55 %** só com merges, contra 16 % no padrão. Cada INSERT gera uma part, e chegaram a existir 40 parts ao mesmo tempo na partição do dia. Abra o dashboard **Recursos** e veja a diferença.
+1. **ClickHouse síncrono:** a confirmação mais rápida com durabilidade (~4 ms), mas a CPU do servidor vai a **~40 %** só para criar e fundir parts, contra ~10 % no padrão. Cada INSERT gera uma part. Abra o dashboard **Recursos** e veja a diferença.
 2. **ClickHouse padrão (`async_wait`):** ~120 ms de confirmação, o tempo do buffer do servidor juntar as escritas.
-3. **InfluxDB padrão:** confirmação de **~1 s**, com o servidor praticamente ocioso (0,9 % de CPU). E o `atraso` (1,5 s) é **maior** que a confirmação: o sensor que atrasa um pouco manda o próximo ponto logo depois de um flush e espera o flush seguinte inteiro, então **nunca recupera o atraso**. Isso é *coordinated omission* acontecendo na sua frente.
+3. **InfluxDB padrão:** confirmação de **~0,5 s no p50 e ~1 s no p99**, com o servidor praticamente ocioso (2,5 % de CPU). Cada escrita espera o próximo flush do WAL, que acontece a cada 1 s: como os sensores não estão sincronizados, a espera média é meio segundo. Num ensaio anterior, com os sensores todos disparando no mesmo instante, a confirmação foi de ~1 s e o `atraso` passou de 1,5 s: o sensor que atrasa manda o próximo ponto logo depois de um flush e espera o seguinte inteiro (*coordinated omission*). Quando `atraso` ≈ `ack`, como aqui, o gerador acompanhou o ritmo.
 4. **`async_nowait` × `no_sync`:** os dois confirmam em ~1 ms. É a mesma troca nos dois bancos: **latência × durabilidade**. Se o servidor cair, o que estava no buffer se perde.
 
 **Por quê.** Os dois agrupam escritas (diagrama da seção [1.2](#12-o-caminho-da-escrita)). A diferença está em onde agrupam, por quanto tempo esperam e quem decide: no ClickHouse, a configuração da consulta; no InfluxDB, o intervalo do WAL.
@@ -403,7 +431,21 @@ bench run e03
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  clickhouse sync: 30 marcas...
+  clickhouse async_wait: 30 marcas...
+  clickhouse async_nowait: 30 marcas...
+  influxdb padrao: 30 marcas...
+  influxdb no_sync: 30 marcas...
+  banco       variação      ack_p50_ms  visivel_p50_ms  visivel_p99_ms  na_1a_consulta_pct  nunca_visivel
+  ----------  ------------  ----------  --------------  --------------  ------------------  -------------
+  clickhouse  sync               5.311           5.173           6.316                 100              0
+  clickhouse  async_wait         5.296           5.444           7.208                 100              0
+  clickhouse  async_nowait       2.223           11.70           63.37                   0              0
+  influxdb    padrao            794.89           4.647           5.049                 100              0
+  influxdb    no_sync            1.368          799.02          853.23                   0              0
+```
 
 O harness grava 30 pontos-marcadores por variação (numa tabela à parte, `frescor`) e consulta em laço até ver cada um. Colunas: `ack` é a confirmação da escrita; `visivel` é o tempo entre a confirmação e a primeira consulta que enxerga o ponto; `na_1a_consulta_pct` é a porcentagem de marcas vistas já na primeira consulta.
 
@@ -428,7 +470,23 @@ bench run e04
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  banco       variação                                        resultado                linhas_enviadas  detalhe
+  ----------  ----------------------------------------------  -----------------------  ---------------  -----------------------------------------------------------------------------------
+  influxdb    1. lote normal                                  aceito                                 2
+  influxdb    2. firmware novo (tag firmware, field pressao)  aceito                                 2
+  influxdb    3. um device manda temperatura="erro"           parcial                                3  linha 2: invalid column type for column 'temperatura', expected float, got string
+  influxdb    4. erro de digitação (temperatrua)              aceito                                 1
+  influxdb    → resultado final                               7 linhas, 2 com pressao                8  colunas: device_id, firmware, modelo, pressao, site, temperatrua, temperatura, time
+  clickhouse  1. lote normal                                  aceito                                 2  gravadas: 2
+  clickhouse  2. firmware novo (tag firmware, field pressao)  aceito                                 2  gravadas: 2
+  clickhouse  3. um device manda temperatura="erro"           recusado                               3  Cannot read floating point value here: erro"}
+  clickhouse  4. erro de digitação (temperatrua)              aceito                                 1  gravadas: 1; temperatura gravada = 0 (valor padrão do tipo)
+  clickhouse  2b. o mesmo lote com skip_unknown_fields=0      recusado                               2  Unknown field found while parsing JSONEachRow format: firmware:
+  clickhouse  → resultado final                               5 linhas, 0 com pressao                8  colunas: bateria, device_id, modelo, site, temperatura, time, umidade, vibracao
+  clickhouse  5. depois do ALTER TABLE ADD COLUMN             aceito                                 2  linhas com pressao: 2
+```
 
 **O que observar.**
 - O InfluxDB cria as colunas `firmware` e `pressao` sozinho e rejeita **só** a linha com tipo errado, com uma mensagem clara.
@@ -451,9 +509,23 @@ bench run e05 --series 1000,100000
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  banco       variação                                 pontos_s   bytes_por_ponto  ram_delta_gib  group_by_p50_ms  grupos  lvc_series  lvc_p50_ms  lvc_ram_delta_gib  erro
+  ----------  ---------------------------------------  ---------  ---------------  -------------  ---------------  ------  ----------  ----------  -----------------  ----
+  clickhouse  1000 séries, device_id String              999 276            9.553          0.188            57.10    1000
+  clickhouse  1000 séries, device_id LowCardinality    1 181 795            9.486          0.023            52.57    1000
+  influxdb    1000 séries                                150 790                          -0.262           746.04    1000        1000       42.96              0.007
+  clickhouse  100000 séries, device_id String          1 025 028            11.56         -0.083           322.40  100000
+  clickhouse  100000 séries, device_id LowCardinality    836 801            11.54         -0.005           323.12  100000
+  influxdb    100000 séries                              153 589                           0.246            1 219  100000      100000       4 593              6.813
+```
 
-**O que observar.** Ingestão, RAM de cada servidor, disco, o `GROUP BY device_id` da última hora e o tamanho do Last Value Cache. O degrau de 1 milhão de séries fica no extra X1.
+**O que observar.**
+1. **Ingestão:** o ClickHouse carrega ~1 milhão de pontos/s nos dois degraus; o InfluxDB, ~150 mil. Para os dois, 100 mil séries ainda não é problema na escrita.
+2. **`GROUP BY device_id`:** fica 5× mais lento no ClickHouse (59 → 325 ms) e 1,7× no InfluxDB (0,7 → 1,3 s). Com 100 mil grupos, quem pesa é o número de grupos, não o banco.
+3. **`LowCardinality` não ajudou:** o disco e a consulta ficaram iguais. Ele vale para colunas com poucos valores distintos (como `site` e `modelo`), não para um identificador com 100 mil valores.
+4. **O Last Value Cache sofre com a cardinalidade:** com mil séries responde em 42 ms; com 100 mil, leva **4,5 s** e a memória do InfluxDB sobe **~6,8 GiB** só para responder. O cache guarda uma entrada por série, e devolver 100 mil delas já não é "consultar o último valor". O degrau de 1 milhão de séries fica no extra X1 (e derruba o servidor).
 
 **Por quê.** Seção [1.5](#15-cardinalidade).
 
@@ -479,9 +551,21 @@ bench run e06
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  influxdb sem_cache...
+  influxdb last_value_cache...
+  clickhouse argmax...
+  clickhouse mv_estado_atual...
+  banco       variação          sensores  p50_ms  p95_ms  p99_ms  erro
+  ----------  ----------------  --------  ------  ------  ------  ----
+  influxdb    sem_cache              500   1 019   1 075   1 081
+  influxdb    last_value_cache       500   31.50   39.72   43.62
+  clickhouse  argmax                 500   64.18   78.47   87.20
+  clickhouse  mv_estado_atual        500   12.07   21.51   27.48
+```
 
-**O que observar.** A latência p50/p99 das quatro variações. No teste local, o InfluxDB sem cache foi o mais lento de todos (~0,9 s), e o Last Value Cache derrubou a mesma resposta para ~40 ms. O `argMax` do ClickHouse ficou perto do cache (~50 ms) sem nenhum preparo, e a materialized view foi a mais rápida (~14 ms). O Last Value Cache é um recurso pronto para essa pergunta; no ClickHouse, a resposta rápida existe, mas é **modelada** (alguém precisa criar e manter a materialized view).
+**O que observar.** A latência p50/p99 das quatro variações. O InfluxDB sem cache é o mais lento de todos (~1 s), e o Last Value Cache derruba a mesma resposta para ~30 ms. O `argMax` do ClickHouse fica perto do cache (~65 ms) sem nenhum preparo, e a materialized view é a mais rápida (~12 ms). O Last Value Cache é um recurso pronto para essa pergunta; no ClickHouse, a resposta rápida existe, mas é **modelada** (alguém precisa criar e manter a materialized view).
 
 **Por quê.** Seções [1.3](#13-o-caminho-da-leitura) e [1.4](#14-quem-modela). É o terreno natural de um banco de séries temporais.
 
@@ -506,9 +590,24 @@ bench run e07 --users 10,50
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  clickhouse: 10 usuários × 60s (4 painéis a cada 5 s)...
+  influxdb: 10 usuários × 60s (4 painéis a cada 5 s)...
+  clickhouse: 50 usuários × 60s (4 painéis a cada 5 s)...
+  influxdb: 50 usuários × 60s (4 painéis a cada 5 s)...
+  banco       variação     consultas_s  p50_ms  p95_ms  p99_ms  erros  cpu_avg_pct  cpu_max_pct
+  ----------  -----------  -----------  ------  ------  ------  -----  -----------  -----------
+  clickhouse  10 usuários        8.042   44.61   52.31   60.83      0        31.10        35.47
+  influxdb    10 usuários        2.466   3 484   7 782   8 904      0        99.27          100
+  clickhouse  50 usuários        30.15   1 411   2 371   2 495      0        98.74          100
+  influxdb    50 usuários        5.785   6 026  26 970  41 248      0        99.73          100
+```
 
-**O que observar.** p95/p99 e consultas por segundo nos dois níveis de concorrência, e a CPU dos servidores no Grafana. Se a vazão de consultas parar de crescer de 10 para 50 usuários, o banco saturou: as consultas passam a esperar na fila, e o p99 dispara. O mesmo dashboard está montado no Grafana para os dois bancos (`date_bin` no InfluxDB, `toStartOfInterval` no ClickHouse): compare os painéis lado a lado.
+**O que observar.** p95/p99 e consultas por segundo nos dois níveis de concorrência, e a CPU dos servidores no Grafana. A demanda é de 8 consultas/s com 10 usuários (10 × 4 painéis a cada 5 s) e de 40 com 50. Se a vazão ficar abaixo da demanda, o banco saturou: as consultas esperam na fila, e o p99 dispara.
+1. **10 usuários:** o ClickHouse atende as 8 consultas/s com p50 de ~45 ms e 31 % de CPU. O InfluxDB já está saturado: atende ~2,5 consultas/s, com p50 de 3,5 s e a CPU em 100 %.
+2. **50 usuários:** o ClickHouse também satura (30 de 40 consultas/s, p50 de 1,4 s, CPU em 100 %). O InfluxDB atende ~6 consultas/s, e o p99 passa de 40 s.
+3. Numa máquina de 4 vCPUs, a pergunta "quantos usuários aguenta?" tem resposta diferente para cada banco: é isso que um benchmark de concorrência mede. O mesmo dashboard está montado no Grafana para os dois bancos (`date_bin` no InfluxDB, `toStartOfInterval` no ClickHouse): compare os painéis lado a lado.
 
 **Por quê.** Dado recente: buffer em memória (InfluxDB) × parts recentes ainda não fundidas (ClickHouse).
 
@@ -532,10 +631,9 @@ Output esperado:
 ```
   banco       variação            linhas_resultado  p50_ms  p95_ms  p99_ms  parts  parquet_arquivos  cpu_avg_pct  erro
   ----------  ------------------  ----------------  ------  ------  ------  -----  ----------------  -----------  ----
-  clickhouse  telemetria_ingenua               310  448.35  466.79  467.60      8                          91.86
-  clickhouse  telemetria_gorilla               310  458.61  467.86  468.27    113                          92.16
-  clickhouse  telemetria                       310  414.46  432.24  433.09    111                          91.26
-  influxdb    historico                                                                  4 321               External error: Query would scan 432 Parquet files, exceeding the file limit. ...
+  clickhouse  telemetria_ingenua               310  424.48  520.25  549.70      8                          95.02
+  clickhouse  telemetria                       310  389.18  395.11  395.69    110                          95.52
+  influxdb    historico                                                                        4320               External error: Query would scan 432 Parquet files, exceeding the file limit. ...
 ```
 
 O InfluxDB **recusou** a consulta. Reinicie o servidor com o limite aumentado e repita:
@@ -550,25 +648,36 @@ Output esperado:
 ```
   banco     variação    linhas_resultado  p50_ms  p95_ms  p99_ms  parts  parquet_arquivos  cpu_avg_pct  erro
   --------  ----------  ----------------  ------  ------  ------  -----  ----------------  -----------  ----
-  influxdb  limite5000               310   1 525   1 545   1 549                    4 321        77.32
+  influxdb  limite5000               310   1 456   1 464   1 466                     4320        77.28
 ```
 
-E se o histórico ainda estivesse **só na memória**? Rode a mesma consulta na base `bench`, carregada por você no E1 (se ainda não passou 1 h desde o E1). Atenção: cada execução leva **cerca de 3 minutos**.
+E se o histórico ainda estivesse **só na memória**? Para ver isso, é preciso impedir o snapshot: qualquer escrita contínua (como as dos experimentos anteriores) acumula arquivos de WAL e dispara um snapshot, que persiste em Parquet **tudo** o que está no buffer, inclusive a base `bench` do E1. Reinicie o InfluxDB com o snapshot suspenso e deixe o E8 recarregar os 30 dias numa base nova, `memoria`. Atenção: a carga leva ~80 s e cada execução da consulta, **cerca de 3 minutos**.
 ```sh
 # E8.3
-bench run e08 --targets influxdb --database bench --label memoria --reps 3 --warmup 0
+bench restart influxdb --query-file-limit 5000 --wal-files-per-snapshot 100000 --force-snapshot-max-age 24h
+bench run e08 --targets influxdb --database memoria --carregar --label memoria --reps 3 --warmup 0
 
 ```
 
 Output esperado:
 ```
-  banco     variação  linhas_resultado   p50_ms   p95_ms   p99_ms  parts  parquet_arquivos  cpu_avg_pct  erro
+  base memoria: 10 800 000 pontos em 79 s (0 erros)
+  influxdb memoria: 0 aquecimento + 3 repetições...
+  banco     variação  linhas_resultado  p50_ms   p95_ms   p99_ms   parts  parquet_arquivos  cpu_avg_pct  erro
   --------  --------  ----------------  -------  -------  -------  -----  ----------------  -----------  ----
-  influxdb  memoria                310  176 757  177 334  177 385                        0        26.18
+  influxdb  memoria                310  174 792  175 986  176 092                        0        26.29
+```
+
+Ao terminar, devolva o snapshot ao padrão (mantendo o limite de arquivos para o E9) e apague a base `memoria`:
+```sh
+# E8.4
+bench restart influxdb --query-file-limit 5000
+bench reset influxdb
+
 ```
 
 **O que observar.**
-1. **ClickHouse: ~0,4 s em qualquer uma das três tabelas.** Aqui a modelagem quase não muda a latência; o ganho dela foi em disco (E1). A CPU fica em ~92 %: o ClickHouse usa as 4 vCPUs.
+1. **ClickHouse: ~0,4 s nas duas tabelas** (e também na `telemetria_gorilla`, se você incluí-la com `--targets`). Aqui a modelagem quase não muda a latência; o ganho dela foi em disco (E1). A CPU fica em ~95 %: o ClickHouse usa as 4 vCPUs.
 2. **InfluxDB com o limite padrão: recusa.** São 4.320 arquivos Parquet (um por janela de 10 min), e o Core não abre mais de 432 numa consulta. No ClickHouse, o mesmo histórico está em 8 a 111 parts.
 3. **InfluxDB com o limite aumentado: 1,5 s**, cerca de 3,7× o ClickHouse. O log do servidor diz por quê: `cannot use pre-sorted parquet files, fan-out too wide n_files=4310 max_parquet_fanout=1000`. Arquivos demais para aproveitar a ordenação: falta compactação.
 4. **InfluxDB com tudo na memória: ~3 min.** O mesmo dado, em Parquet, levou 1,5 s. A deduplicação sobre 4.320 pedaços do buffer não se divide entre os núcleos (`cannot split dedup operation, fanout too wide`) e roda em ~1 vCPU (26 % da máquina). **A premissa "Parquet é lento" cai de novo, ao contrário:** para histórico longo, o buffer em memória é que é o caminho lento.
@@ -589,11 +698,27 @@ bench run e09
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  banco       variação                   linhas  p50_ms  p95_ms  p99_ms  cpu_avg_pct  erro
+  ----------  -------------------------  ------  ------  ------  ------  -----------  ----
+  clickhouse  receita_uf_semana             135  269.33  315.68  328.46        82.33
+  clickhouse  receita_uf_semana_dictget     135  192.82  238.23  243.56        91.33
+  clickhouse  top10_clientes                 10  279.50  299.85  308.35        93.32
+  clickhouse  p95_ticket                      1   50.51   52.48   52.80
+  influxdb    receita_uf_semana             135   1 810   1 816   1 817        79.26
+  influxdb    top10_clientes                 10   1 824   1 839   1 847        78.15
+  influxdb    p95_ticket                      1  769.54  779.30  779.88        76.05
+```
 
 Os pedidos e os clientes foram carregados na base `historico` do InfluxDB no boot (já persistidos em Parquet), e o E9 carrega exatamente os mesmos pedidos no ClickHouse. Como os pedidos de 30 dias também ocupam milhares de arquivos, rode o E9 **depois** do `bench restart` do E8.
 
-**O que observar.** No ClickHouse, o `JOIN` e a mesma consulta com dicionário (`dictGet`). No InfluxDB, `clientes` precisa ser gravada **como série temporal** (cada cliente vira um ponto com timestamp) para existir numa tabela, e o JOIN roda no DataFusion. O InfluxDB 3 *consegue* (SQL completo, window functions), mas modelar uma dimensão como série é desajeitado, e o desempenho mostra quem foi feito para isso.
+**O que observar.**
+1. **ClickHouse: 50 a 280 ms**; com o dicionário (`dictGet`) no lugar do `JOIN`, a receita por UF cai de ~270 para ~190 ms.
+2. **InfluxDB: 0,8 a 1,8 s**, de 3× a 15× mais lento, com os pedidos já em Parquet e o limite de arquivos aumentado no E8.
+3. As respostas são idênticas (135, 10 e 1 linha): os dois *conseguem*.
+
+No ClickHouse, o `JOIN` e a mesma consulta com dicionário (`dictGet`). No InfluxDB, `clientes` precisa ser gravada **como série temporal** (cada cliente vira um ponto com timestamp) para existir numa tabela, e o JOIN roda no DataFusion. O InfluxDB 3 *consegue* (SQL completo, window functions), mas modelar uma dimensão como série é desajeitado, e o desempenho mostra quem foi feito para isso.
 
 **Por quê.** "Generalista" de fato: o ClickHouse é um banco analítico com séries temporais dentro; o InfluxDB, um banco de séries temporais com SQL por cima.
 
@@ -609,7 +734,19 @@ bench run e10
 
 ```
 
-Output esperado: *a preencher no ensaio.*
+Output esperado:
+```
+  banco       variação                                          resultado      detalhe
+  ----------  ------------------------------------------------  -------------  --------------------------------------------------------------------------------
+  influxdb    1. cria a base com retenção de 1 h                HTTP 200
+  influxdb    2. grava 500 pontos de agora e 500 de 2 h atrás   500 visíveis   a escrita dos pontos antigos foi aceita, mas eles não aparecem
+  influxdb    3. aumenta a retenção para 3 h                    1000 visíveis  HTTP 200; os pontos de 2 h atrás REAPARECERAM: a retenção é aplicada na consulta
+  influxdb    4. DELETE FROM ... WHERE device_id = 'dev-00007'  recusado       Error during planning: DML not supported: Delete
+  influxdb    5. apaga a tabela inteira                         HTTP 200       1 ms; é a menor unidade que dá para apagar
+  clickhouse  1. DELETE FROM ... WHERE device_id = 'dev-00007'  ok             1080000 → 1077840 linhas em 89 ms. lightweight delete: marca as linhas
+  clickhouse  2. ALTER TABLE ... DROP PARTITION '2026-11-21'    ok             1077840 → 862271 linhas em 11 ms. apaga o dia inteiro (arquivos)
+  clickhouse  3. MODIFY TTL: guardar só 1 dia                   ok             862271 → 358821 linhas em 146 ms. a regra vale daqui em diante
+```
 
 **O que observar.**
 - **InfluxDB 3 Core:** a retenção é definida **por base** e pode ser alterada depois (`influxdb3 update database --retention-period`). Ela é aplicada **na consulta**: pontos mais antigos que a retenção são aceitos na escrita mas não aparecem, e, se a retenção aumentar, **eles reaparecem**. Não há DELETE de linhas (`DML not supported: Delete`): a menor unidade que dá para apagar é a tabela.
@@ -625,7 +762,7 @@ Os extras usam o mesmo harness e podem ser feitos em casa.
 
 | # | Extra | O que mostra |
 |---|---|---|
-| X1 | `bench run x1`: o E5 com 1 milhão de séries | onde cada um sofre; o `LowCardinality` passando a atrapalhar. Atenção: no teste, **consultar o Last Value Cache com 1 milhão de séries derrubou o InfluxDB** por falta de memória (de 2 para 12,5 GB em 6 s); por isso essa consulta só roda com `--arriscar-lvc`, e de preferência fora da aula |
+| X1 | `bench run x1`: o E5 com 1 milhão de séries | onde cada um sofre: com 1 milhão de grupos, o `GROUP BY` leva ~2,3 s no ClickHouse e ~3 s no InfluxDB, e o `LowCardinality` passa a atrapalhar a ingestão (-22 %). Atenção: no teste, **consultar o Last Value Cache com 1 milhão de séries derrubou o InfluxDB** por falta de memória (de 2 para 12,5 GB em 6 s); por isso essa consulta só roda com `--arriscar-lvc`, e de preferência fora da aula |
 | X2 | `bench run x2`: formato aberto | os arquivos Parquet de um dia da base `historico`, copiados da máquina do InfluxDB e lidos pelo **DuckDB** sem o banco no meio, contra a mesma pergunta feita ao InfluxDB; e o mesmo dia exportado do ClickHouse em Parquet. Os arquivos ficam em `data/lago/` para você explorar. Discussão: lock-in, data lake, object store |
 | X3 | `bench run x3`: E6 a E8 com `pedidos` | último pedido por produto, receita da última hora e receita diária em 30 dias: os mesmos tipos de pergunta, agora sobre eventos de negócio |
 | X4 | `bench run x4`: tamanho do lote | pontos/s com lotes de 1 a 100 mil pontos, no ClickHouse (com e sem `async_insert`) e no InfluxDB; o "joelho" da curva, as parts que se acumulam e o limite de 10 MB por requisição do InfluxDB, que recusa os lotes de 100 mil pontos |

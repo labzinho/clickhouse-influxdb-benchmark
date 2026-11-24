@@ -1,0 +1,13 @@
+experimento,banco,variacao,metrica,valor
+x5,clickhouse,frio,p50_ms,475.8315749995745
+x5,clickhouse,frio,max_ms,642.4425989998781
+x5,clickhouse,frio,cache_do_so_limpo,sim
+x5,clickhouse,quente,p50_ms,390.04993550042855
+x5,clickhouse,quente,max_ms,516.8084020006063
+x5,clickhouse,quente,erro,
+x5,influxdb,frio,p50_ms,3331.4820610003153
+x5,influxdb,frio,max_ms,3595.7439209996664
+x5,influxdb,frio,cache_do_so_limpo,sim
+x5,influxdb,quente,p50_ms,1451.361129000361
+x5,influxdb,quente,max_ms,1461.7465419996734
+x5,influxdb,quente,erro,

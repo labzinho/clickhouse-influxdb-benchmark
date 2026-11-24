@@ -14,6 +14,7 @@
 #   INSTANCE_PROFILE      perfil IAM das instâncias (padrão: LabInstanceProfile; vazio = nenhum)
 #   EXTRA_TAGS            tags extras, no formato da AWS CLI: {Key=Project,Value=x},...
 #   AUTO_TERMINATE_MIN    se definido, cada instância se encerra sozinha após N minutos
+#   KEY_NAME              key pair para acesso SSH às instâncias (padrão: nenhuma)
 # ==============================================================================
 
 set -euo pipefail
@@ -27,6 +28,7 @@ HUB_IMAGE="${HUB_IMAGE:-ghcr.io/infobarbosa/clickhouse-influxdb-benchmark-hub:la
 INSTANCE_PROFILE="${INSTANCE_PROFILE-LabInstanceProfile}"
 EXTRA_TAGS="${EXTRA_TAGS:-}"
 AUTO_TERMINATE_MIN="${AUTO_TERMINATE_MIN:-}"
+KEY_NAME="${KEY_NAME:-}"
 
 echo -e "${CYAN}${BOLD}"
 echo "==================================================================="
@@ -79,7 +81,8 @@ SG_ID=$(aws ec2 describe-security-groups --region "${AWS_REGION}" \
 if [ -z "${SG_ID}" ] || [ "${SG_ID}" == "None" ]; then
     SG_ID=$(aws ec2 create-security-group --region "${AWS_REGION}" --group-name "${SG_NAME}" \
         --description "Laboratorio ClickHouse x InfluxDB (IDE, Grafana, SSH e trafego interno)" \
-        --vpc-id "${VPC_ID}" --query "GroupId" --output text)
+        --vpc-id "${VPC_ID}" ${EXTRA_TAGS:+--tag-specifications "ResourceType=security-group,Tags=[${EXTRA_TAGS}]"} \
+        --query "GroupId" --output text)
     echo -e "  -> Security Group criado: ${BOLD}${SG_ID}${NC}"
 else
     echo -e "  -> Security Group existente: ${BOLD}${SG_ID}${NC}"
@@ -125,6 +128,7 @@ lanca() {  # papel, user-data
     local nome="lab-bench-$1-${SUFIXO}" args=()
     [ -n "${INSTANCE_PROFILE}" ] && args+=(--iam-instance-profile "Name=${INSTANCE_PROFILE}")
     [ -n "${AUTO_TERMINATE_MIN}" ] && args+=(--instance-initiated-shutdown-behavior terminate)
+    [ -n "${KEY_NAME}" ] && args+=(--key-name "${KEY_NAME}")
     local tags="{Key=Name,Value=${nome}},{Key=Lab,Value=clickhouse-influxdb-benchmark}${EXTRA_TAGS:+,${EXTRA_TAGS}}"
     aws ec2 run-instances --region "${AWS_REGION}" --image-id "${AMI_ID}" --instance-type "${INSTANCE_TYPE}" \
         --subnet-id "${SUBNET_ID}" --security-group-ids "${SG_ID}" "${args[@]}" \

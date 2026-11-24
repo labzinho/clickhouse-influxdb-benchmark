@@ -23,7 +23,7 @@ def telemetria(devices=500, days=30, step_s=120, seed=42, end_ns=None, span_s=No
     step_ns = int(step_s * 1_000_000_000)
     if end_ns is None:
         end_ns = (time.time_ns() // step_ns) * step_ns
-    n_ts = int((span_s or days * 86400) // step_s)
+    n_ts = int(round((span_s or days * 86400) / step_s))
     ts = end_ns - np.arange(n_ts - 1, -1, -1, dtype=np.int64) * step_ns
 
     dev = np.tile(np.arange(devices), n_ts)
@@ -75,6 +75,8 @@ def write(table: pa.Table, name="telemetria"):
 
 
 def read(name="telemetria") -> pa.Table:
+    if not path(name).exists():
+        raise SystemExit(f"{path(name)} não existe: rode `bench gen` primeiro (passo 2.a.1 do README)")
     return pq.read_table(path(name))
 
 

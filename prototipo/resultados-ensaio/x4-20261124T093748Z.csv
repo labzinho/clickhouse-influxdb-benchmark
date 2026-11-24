@@ -1,0 +1,133 @@
+experimento,banco,variacao,metrica,valor
+x4,clickhouse,lote      1 · async_insert (padrão),pontos_s,88.81032961051596
+x4,clickhouse,lote      1 · async_insert (padrão),lotes_s,88.81032961051596
+x4,clickhouse,lote      1 · async_insert (padrão),erros,0
+x4,clickhouse,lote      1 · async_insert (padrão),parts_ativas,2
+x4,clickhouse,lote      1 · async_insert (padrão),cpu_avg_pct,4.804051443646616
+x4,clickhouse,lote      1 · async_insert (padrão),cpu_max_pct,8.128078817733915
+x4,clickhouse,lote      1 · async_insert (padrão),mem_max_gib,1.12652587890625
+x4,clickhouse,lote      1 · async_insert (padrão),erro,
+x4,clickhouse,lote      1 · async_insert=0,pontos_s,547.8166519122273
+x4,clickhouse,lote      1 · async_insert=0,lotes_s,547.8166519122273
+x4,clickhouse,lote      1 · async_insert=0,erros,0
+x4,clickhouse,lote      1 · async_insert=0,parts_ativas,9
+x4,clickhouse,lote      1 · async_insert=0,cpu_avg_pct,88.43001608380504
+x4,clickhouse,lote      1 · async_insert=0,cpu_max_pct,93.5866983372926
+x4,clickhouse,lote      1 · async_insert=0,mem_max_gib,1.3224372863769531
+x4,clickhouse,lote      1 · async_insert=0,erro,
+x4,influxdb,lote      1 · padrão,pontos_s,16.04542124474776
+x4,influxdb,lote      1 · padrão,lotes_s,16.04542124474776
+x4,influxdb,lote      1 · padrão,erros,0
+x4,influxdb,lote      1 · padrão,cpu_avg_pct,0.7098634960946864
+x4,influxdb,lote      1 · padrão,cpu_max_pct,2.941176470588317
+x4,influxdb,lote      1 · padrão,mem_max_gib,5.000415802001953
+x4,influxdb,lote      1 · padrão,erro,
+x4,clickhouse,lote     10 · async_insert (padrão),pontos_s,873.7222794600426
+x4,clickhouse,lote     10 · async_insert (padrão),lotes_s,87.37222794600426
+x4,clickhouse,lote     10 · async_insert (padrão),erros,0
+x4,clickhouse,lote     10 · async_insert (padrão),parts_ativas,5
+x4,clickhouse,lote     10 · async_insert (padrão),cpu_avg_pct,5.60612815552861
+x4,clickhouse,lote     10 · async_insert (padrão),cpu_max_pct,9.452736318409867
+x4,clickhouse,lote     10 · async_insert (padrão),mem_max_gib,1.0813713073730469
+x4,clickhouse,lote     10 · async_insert (padrão),erro,
+x4,clickhouse,lote     10 · async_insert=0,pontos_s,6061.158321760888
+x4,clickhouse,lote     10 · async_insert=0,lotes_s,606.1158321760888
+x4,clickhouse,lote     10 · async_insert=0,erros,0
+x4,clickhouse,lote     10 · async_insert=0,parts_ativas,26
+x4,clickhouse,lote     10 · async_insert=0,cpu_avg_pct,98.37623272241385
+x4,clickhouse,lote     10 · async_insert=0,cpu_max_pct,99.75903614457306
+x4,clickhouse,lote     10 · async_insert=0,mem_max_gib,1.238037109375
+x4,clickhouse,lote     10 · async_insert=0,erro,
+x4,influxdb,lote     10 · padrão,pontos_s,160.45754829780464
+x4,influxdb,lote     10 · padrão,lotes_s,16.045754829780464
+x4,influxdb,lote     10 · padrão,erros,0
+x4,influxdb,lote     10 · padrão,cpu_avg_pct,0.7202470039967342
+x4,influxdb,lote     10 · padrão,cpu_max_pct,3.3980582524281826
+x4,influxdb,lote     10 · padrão,mem_max_gib,5.000297546386719
+x4,influxdb,lote     10 · padrão,erro,
+x4,clickhouse,lote    100 · async_insert (padrão),pontos_s,8626.449959392583
+x4,clickhouse,lote    100 · async_insert (padrão),lotes_s,86.26449959392583
+x4,clickhouse,lote    100 · async_insert (padrão),erros,0
+x4,clickhouse,lote    100 · async_insert (padrão),parts_ativas,2
+x4,clickhouse,lote    100 · async_insert (padrão),cpu_avg_pct,6.964077235220524
+x4,clickhouse,lote    100 · async_insert (padrão),cpu_max_pct,10.073710073710986
+x4,clickhouse,lote    100 · async_insert (padrão),mem_max_gib,1.0707511901855469
+x4,clickhouse,lote    100 · async_insert (padrão),erro,
+x4,clickhouse,lote    100 · async_insert=0,pontos_s,53564.858317385406
+x4,clickhouse,lote    100 · async_insert=0,lotes_s,535.648583173854
+x4,clickhouse,lote    100 · async_insert=0,erros,0
+x4,clickhouse,lote    100 · async_insert=0,parts_ativas,57
+x4,clickhouse,lote    100 · async_insert=0,cpu_avg_pct,98.46388074884979
+x4,clickhouse,lote    100 · async_insert=0,cpu_max_pct,99.2840095465454
+x4,clickhouse,lote    100 · async_insert=0,mem_max_gib,1.2607231140136719
+x4,clickhouse,lote    100 · async_insert=0,erro,
+x4,influxdb,lote    100 · padrão,pontos_s,1625.9911265448218
+x4,influxdb,lote    100 · padrão,lotes_s,16.25991126544822
+x4,influxdb,lote    100 · padrão,erros,0
+x4,influxdb,lote    100 · padrão,cpu_avg_pct,1.027192712759987
+x4,influxdb,lote    100 · padrão,cpu_max_pct,3.4313725490205846
+x4,influxdb,lote    100 · padrão,mem_max_gib,5.000568389892578
+x4,influxdb,lote    100 · padrão,erro,
+x4,clickhouse,lote   1000 · async_insert (padrão),pontos_s,76561.81835908795
+x4,clickhouse,lote   1000 · async_insert (padrão),lotes_s,76.56181835908795
+x4,clickhouse,lote   1000 · async_insert (padrão),erros,0
+x4,clickhouse,lote   1000 · async_insert (padrão),parts_ativas,22
+x4,clickhouse,lote   1000 · async_insert (padrão),cpu_avg_pct,10.237488631443565
+x4,clickhouse,lote   1000 · async_insert (padrão),cpu_max_pct,15.931372549018002
+x4,clickhouse,lote   1000 · async_insert (padrão),mem_max_gib,1.1317520141601562
+x4,clickhouse,lote   1000 · async_insert (padrão),erro,
+x4,clickhouse,lote   1000 · async_insert=0,pontos_s,377257.1170231296
+x4,clickhouse,lote   1000 · async_insert=0,lotes_s,377.2571170231296
+x4,clickhouse,lote   1000 · async_insert=0,erros,0
+x4,clickhouse,lote   1000 · async_insert=0,parts_ativas,86
+x4,clickhouse,lote   1000 · async_insert=0,cpu_avg_pct,98.89595288733128
+x4,clickhouse,lote   1000 · async_insert=0,cpu_max_pct,100.0
+x4,clickhouse,lote   1000 · async_insert=0,mem_max_gib,1.2655029296875
+x4,clickhouse,lote   1000 · async_insert=0,erro,
+x4,influxdb,lote   1000 · padrão,pontos_s,16283.321195866876
+x4,influxdb,lote   1000 · padrão,lotes_s,16.283321195866876
+x4,influxdb,lote   1000 · padrão,erros,0
+x4,influxdb,lote   1000 · padrão,cpu_avg_pct,3.887693691606411
+x4,influxdb,lote   1000 · padrão,cpu_max_pct,6.356968215158123
+x4,influxdb,lote   1000 · padrão,mem_max_gib,5.064292907714844
+x4,influxdb,lote   1000 · padrão,erro,
+x4,clickhouse,lote  10000 · async_insert (padrão),pontos_s,969999.1174851302
+x4,clickhouse,lote  10000 · async_insert (padrão),lotes_s,96.99991174851303
+x4,clickhouse,lote  10000 · async_insert (padrão),erros,0
+x4,clickhouse,lote  10000 · async_insert (padrão),parts_ativas,21
+x4,clickhouse,lote  10000 · async_insert (padrão),cpu_avg_pct,34.47432762836455
+x4,clickhouse,lote  10000 · async_insert (padrão),cpu_max_pct,34.47432762836455
+x4,clickhouse,lote  10000 · async_insert (padrão),mem_max_gib,1.2021408081054688
+x4,clickhouse,lote  10000 · async_insert (padrão),erro,
+x4,clickhouse,lote  10000 · async_insert=0,pontos_s,1373681.601098779
+x4,clickhouse,lote  10000 · async_insert=0,lotes_s,137.3681601098779
+x4,clickhouse,lote  10000 · async_insert=0,erros,0
+x4,clickhouse,lote  10000 · async_insert=0,parts_ativas,95
+x4,clickhouse,lote  10000 · async_insert=0,cpu_avg_pct,98.11320754717148
+x4,clickhouse,lote  10000 · async_insert=0,cpu_max_pct,98.11320754717148
+x4,clickhouse,lote  10000 · async_insert=0,mem_max_gib,1.3404197692871094
+x4,clickhouse,lote  10000 · async_insert=0,erro,
+x4,influxdb,lote  10000 · padrão,pontos_s,152626.03035294672
+x4,influxdb,lote  10000 · padrão,lotes_s,15.262603035294672
+x4,influxdb,lote  10000 · padrão,erros,0
+x4,influxdb,lote  10000 · padrão,cpu_avg_pct,34.40884656180542
+x4,influxdb,lote  10000 · padrão,cpu_max_pct,38.98305084745632
+x4,influxdb,lote  10000 · padrão,mem_max_gib,5.5693359375
+x4,influxdb,lote  10000 · padrão,erro,
+x4,clickhouse,lote 100000 · async_insert (padrão),pontos_s,1882827.544851057
+x4,clickhouse,lote 100000 · async_insert (padrão),lotes_s,18.82827544851057
+x4,clickhouse,lote 100000 · async_insert (padrão),erros,0
+x4,clickhouse,lote 100000 · async_insert (padrão),parts_ativas,22
+x4,clickhouse,lote 100000 · async_insert (padrão),cpu_avg_pct,78.48410757946863
+x4,clickhouse,lote 100000 · async_insert (padrão),cpu_max_pct,78.48410757946863
+x4,clickhouse,lote 100000 · async_insert (padrão),mem_max_gib,1.4825515747070312
+x4,clickhouse,lote 100000 · async_insert (padrão),erro,
+x4,clickhouse,lote 100000 · async_insert=0,pontos_s,2393033.920375079
+x4,clickhouse,lote 100000 · async_insert=0,lotes_s,23.93033920375079
+x4,clickhouse,lote 100000 · async_insert=0,erros,0
+x4,clickhouse,lote 100000 · async_insert=0,parts_ativas,25
+x4,clickhouse,lote 100000 · async_insert=0,erro,
+x4,influxdb,lote 100000 · padrão,pontos_s,0.0
+x4,influxdb,lote 100000 · padrão,lotes_s,0.0
+x4,influxdb,lote 100000 · padrão,erros,20
+x4,influxdb,lote 100000 · padrão,erro,max request size (10485760 bytes) exceeded

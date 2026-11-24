@@ -1,4 +1,4 @@
-"""X1. Cardinalidade extrema: o E5 com 1 milhão de séries (1,8 ponto por série em 1 h)."""
+"""X1. Cardinalidade extrema: o E5 com 1 milhão de séries (1 ponto por série)."""
 from . import e05
 
 

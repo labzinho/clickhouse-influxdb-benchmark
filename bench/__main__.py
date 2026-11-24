@@ -61,6 +61,7 @@ def main(argv=None):
     r.add_argument("--targets", default="", help="E8: telemetria_ingenua,telemetria_gorilla,telemetria,influxdb")
     r.add_argument("--database", default="", help="E8: base do InfluxDB (padrão: historico)")
     r.add_argument("--label", default="", help="nome da variação no CSV")
+    r.add_argument("--carregar", action="store_true", help="E8: recria a base do InfluxDB (--database) com os 30 dias antes de medir")
     r.add_argument("--reps", type=int, default=10)
     r.add_argument("--warmup", type=int, default=2)
     r.add_argument("--series", default="1000,100000", help="E5: degraus de cardinalidade")
