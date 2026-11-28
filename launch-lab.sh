@@ -2,16 +2,18 @@
 # ==============================================================================
 # Script de Provisionamento Automático - Laboratório ClickHouse × InfluxDB 3
 # Autor: Prof. Barbosa (infobarbosa@gmail.com)
-# Repositório: https://github.com/infobarbosa/clickhouse-influxdb-benchmark
+# Repositório: https://github.com/labzinho/clickhouse-influxdb-benchmark
 #
 # Cria TRÊS instâncias EC2 (m5.xlarge): uma para o ClickHouse, uma para o InfluxDB 3 Core
 # e o hub (code-server + harness + Prometheus + Grafana). Os bancos sobem primeiro; o hub
 # recebe os IPs privados deles.
 #
-# Variáveis opcionais (para testes fora do AWS Academy):
+# Variáveis opcionais (para testes):
 #   REPO_TARBALL          URL de um .tar.gz do repositório (padrão: branch main no GitHub)
-#   HUB_IMAGE             imagem pronta do hub; se não der para baixar, o hub constrói a sua
-#   INSTANCE_PROFILE      perfil IAM das instâncias (padrão: LabInstanceProfile; vazio = nenhum)
+#   IMAGE_TAG             tag da imagem do hub (padrão: latest; o CI publica uma tag por branch)
+#   HUB_IMAGE             imagem do hub completa (padrão: ghcr.io/labzinho/...:${IMAGE_TAG})
+#   INSTANCE_PROFILE      perfil IAM das instâncias (padrão: LabInstanceProfile se existir na
+#                         conta, como no AWS Academy; vazio = nenhum)
 #   EXTRA_TAGS            tags extras, no formato da AWS CLI: {Key=Project,Value=x},...
 #   AUTO_TERMINATE_MIN    se definido, cada instância se encerra sozinha após N minutos
 #   KEY_NAME              key pair para acesso SSH às instâncias (padrão: nenhuma)
@@ -23,9 +25,12 @@ export AWS_PAGER=""
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; CYAN='\033[0;36m'
 BOLD='\033[1m'; NC='\033[0m'
 
-REPO_TARBALL="${REPO_TARBALL:-https://github.com/infobarbosa/clickhouse-influxdb-benchmark/archive/refs/heads/main.tar.gz}"
-HUB_IMAGE="${HUB_IMAGE:-ghcr.io/infobarbosa/clickhouse-influxdb-benchmark-hub:latest}"
-INSTANCE_PROFILE="${INSTANCE_PROFILE-LabInstanceProfile}"
+REPO_TARBALL="${REPO_TARBALL:-https://github.com/labzinho/clickhouse-influxdb-benchmark/archive/refs/heads/main.tar.gz}"
+# A imagem do hub tem só as ferramentas (code-server, Python, DuckDB); o harness vem do
+# repositório (REPO_TARBALL) e é montado no container. Repositório da imagem:
+# https://github.com/labzinho/clickhouse-influxdb-benchmark-lab-docker-image
+IMAGE_TAG="${IMAGE_TAG:-latest}"
+HUB_IMAGE="${HUB_IMAGE:-ghcr.io/labzinho/clickhouse-influxdb-benchmark-lab-docker-image:${IMAGE_TAG}}"
 EXTRA_TAGS="${EXTRA_TAGS:-}"
 AUTO_TERMINATE_MIN="${AUTO_TERMINATE_MIN:-}"
 KEY_NAME="${KEY_NAME:-}"
@@ -109,6 +114,21 @@ if [ -z "${AMI_ID}" ] || [ "${AMI_ID}" == "None" ]; then
 fi
 echo -e "  -> AMI: ${BOLD}${AMI_ID}${NC}"
 
+# O LabInstanceProfile existe automaticamente no AWS Academy; em contas AWS pessoais é opcional.
+# INSTANCE_PROFILE definido (mesmo vazio) tem prioridade sobre a detecção.
+if [ -z "${INSTANCE_PROFILE+definido}" ]; then
+    if aws iam get-instance-profile --instance-profile-name "LabInstanceProfile" >/dev/null 2>&1; then
+        INSTANCE_PROFILE="LabInstanceProfile"
+    else
+        INSTANCE_PROFILE=""
+    fi
+fi
+if [ -n "${INSTANCE_PROFILE}" ]; then
+    echo -e "  -> IAM Instance Profile: ${BOLD}${INSTANCE_PROFILE}${NC}"
+else
+    echo -e "  -> Sem Instance Profile (normal fora do AWS Academy)."
+fi
+
 # ------------------------------------------------------------------------------
 # Lançamento de uma instância
 # ------------------------------------------------------------------------------
@@ -164,7 +184,7 @@ Description=Agente de controle da maquina do banco (bench)
 After=docker.service
 [Service]
 Environment=PAPEL=$1 CONTROLE=/var/lib/bench/controle
-ExecStart=/usr/bin/python3 /opt/bench/infra/agente.py
+ExecStart=/usr/bin/python3 /opt/bench/ambiente/infra/agente.py
 Restart=always
 [Install]
 WantedBy=multi-user.target
@@ -175,13 +195,13 @@ AG
 }
 
 CH_ID=$(lanca clickhouse "${COMUM_UD}
-CONTROLE=/var/lib/bench/controle /opt/bench/infra/db-up.sh clickhouse
+CONTROLE=/var/lib/bench/controle /opt/bench/ambiente/infra/db-up.sh clickhouse
 $(agente_ud clickhouse)
 ")
 echo -e "  -> ClickHouse: ${BOLD}${CH_ID}${NC}"
 
 IX_ID=$(lanca influxdb "${COMUM_UD}
-CONTROLE=/var/lib/bench/controle /opt/bench/infra/db-up.sh influxdb
+CONTROLE=/var/lib/bench/controle /opt/bench/ambiente/infra/db-up.sh influxdb
 $(agente_ud influxdb)
 ")
 echo -e "  -> InfluxDB:   ${BOLD}${IX_ID}${NC}"
@@ -196,7 +216,10 @@ echo -e "  -> IPs privados: ClickHouse ${BOLD}${CH_IP}${NC}, InfluxDB ${BOLD}${I
 echo -e "\n${BLUE}[5/6] Lançando o hub...${NC}"
 HUB_UD="${COMUM_UD}
 cd /opt/bench
-docker pull '${HUB_IMAGE}' && docker tag '${HUB_IMAGE}' bench-hub || docker build -f hub/Dockerfile -t bench-hub .
+until docker pull '${HUB_IMAGE}'; do sleep 10; done
+# o harness (conteúdo da aula) vem do repositório e é montado no container; o usuário do
+# code-server (UID 1000) precisa poder editar o código e gravar o __pycache__
+chown -R 1000:1000 bench sql dados caderno casos
 
 cat > /opt/bench/hub.env <<ENV
 CLICKHOUSE_HOST=${CH_IP}
@@ -205,21 +228,24 @@ NULL_URL=http://nullsink:8099/
 BENCH_CONTROL=agent
 ENV
 sed -e 's/\${CLICKHOUSE_NODE_TARGET}/${CH_IP}:9100/' -e 's/\${INFLUXDB_NODE_TARGET}/${IX_IP}:9100/' \
-    config/prometheus/prometheus.yml.tpl > config/prometheus/prometheus.yml
+    ambiente/config/prometheus/prometheus.yml.tpl > ambiente/config/prometheus/prometheus.yml
 
 docker network create bench || true
 docker run -d --name nullsink --restart unless-stopped --network bench nginx:1.29-alpine /bin/sh -c \
   \"printf 'server { listen 8099; client_max_body_size 64m; location / { return 204; } }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'\"
 docker run -d --name prometheus --restart unless-stopped --network bench \
-  -v /opt/bench/config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro prom/prometheus:v3.7.3
+  -v /opt/bench/ambiente/config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro prom/prometheus:v3.7.3
 docker run -d --name grafana --restart unless-stopped --network bench -p 3000:3000 \
   -e GF_SECURITY_ADMIN_USER=admin -e GF_SECURITY_ADMIN_PASSWORD=admin \
   -e GF_INSTALL_PLUGINS=grafana-clickhouse-datasource \
   -e GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/recursos.json \
   -e PROMETHEUS_URL=http://prometheus:9090 -e CLICKHOUSE_HOST=${CH_IP} -e INFLUXDB_HOST=${IX_IP} \
-  -v /opt/bench/config/grafana/provisioning:/etc/grafana/provisioning:ro \
-  -v /opt/bench/config/grafana/dashboards:/var/lib/grafana/dashboards:ro grafana/grafana:13.0
-docker run -d --name hub --restart unless-stopped --network bench -p 8080:8080 --env-file /opt/bench/hub.env bench-hub
+  -v /opt/bench/ambiente/config/grafana/provisioning:/etc/grafana/provisioning:ro \
+  -v /opt/bench/ambiente/config/grafana/dashboards:/var/lib/grafana/dashboards:ro grafana/grafana:13.0
+docker run -d --name hub --restart unless-stopped --network bench -p 8080:8080 --env-file /opt/bench/hub.env \\
+  -v /opt/bench/bench:/home/coder/bench/bench -v /opt/bench/sql:/home/coder/bench/sql \\
+  -v /opt/bench/dados:/home/coder/bench/dados -v /opt/bench/caderno:/home/coder/bench/caderno \\
+  -v /opt/bench/casos:/home/coder/bench/casos '${HUB_IMAGE}'
 
 # o histórico de 30 dias vai para a base historico assim que os bancos responderem
 until docker exec hub bench ping 2>/dev/null | grep -q 'influxdb: 3'; do sleep 10; done
@@ -245,7 +271,7 @@ echo -e " ${BOLD}InfluxDB:${NC}         lab-bench-influxdb-${SUFIXO} (${IX_ID}, 
 echo -e " ${BOLD}IDE:${NC}              ${CYAN}${BOLD}http://${PUBLIC_IP}:8080${NC}  (sem senha)"
 echo -e " ${BOLD}Grafana:${NC}          ${CYAN}${BOLD}http://${PUBLIC_IP}:3000${NC}  (admin / admin)"
 echo -e "-------------------------------------------------------------------"
-echo -e " ${BOLD}TEMPO DE INICIALIZAÇÃO:${NC} o hub instala o Docker, prepara a imagem e,"
+echo -e " ${BOLD}TEMPO DE INICIALIZAÇÃO:${NC} o hub instala o Docker, baixa a imagem e,"
 echo -e " depois que os bancos respondem, carrega o histórico de 30 dias."
 echo -e " -> ${BOLD}A IDE fica disponível em 5 a 10 minutos.${NC} Aproveite para ler a Parte I."
 echo -e " -> ${BOLD}Custo:${NC} cerca de US\$ 0,58/h pelas três. Pare as três ao terminar."

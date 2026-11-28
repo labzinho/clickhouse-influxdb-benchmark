@@ -1,7 +1,9 @@
 # Execução local (Apêndice do README). Os números NÃO são comparáveis aos da EC2:
 # aqui os dois bancos e o gerador dividem a mesma máquina.
-#   docker compose up -d --build      IDE em http://localhost:8080, Grafana em http://localhost:3000
+#   docker compose up -d              IDE em http://localhost:8080, Grafana em http://localhost:3000
 #   docker compose down -v            remove tudo, inclusive os dados
+# A imagem do hub tem só as ferramentas; o harness (bench/, sql/, dados/, caderno/, casos/)
+# é montado a partir desta pasta, como no launch-lab.sh.
 
 x-bench-env: &bench-env
   CLICKHOUSE_HOST: clickhouse
@@ -12,6 +14,14 @@ x-bench-env: &bench-env
   BENCH_CONTROL: docker
   CONTROLE: /controle
   INFLUXDB_CONTAINER: bench-influxdb
+  PYTHONDONTWRITEBYTECODE: "1"  # o hub roda como root aqui: não deixa __pycache__ de root na sua pasta
+
+x-harness: &harness
+  - ./bench:/home/coder/bench/bench
+  - ./sql:/home/coder/bench/sql
+  - ./dados:/home/coder/bench/dados
+  - ./caderno:/home/coder/bench/caderno
+  - ./casos:/home/coder/bench/casos
 
 services:
   clickhouse:
@@ -47,12 +57,16 @@ services:
 
   hub:
     container_name: bench-hub
-    build: { context: ., dockerfile: hub/Dockerfile }
-    image: bench-hub:local
+    image: ghcr.io/labzinho/clickhouse-influxdb-benchmark-lab-docker-image:latest
     user: root  # para usar o socket do Docker (bench restart)
     environment: *bench-env
     ports: ["8080:8080"]
     volumes:
+      - ./bench:/home/coder/bench/bench
+      - ./sql:/home/coder/bench/sql
+      - ./dados:/home/coder/bench/dados
+      - ./caderno:/home/coder/bench/caderno
+      - ./casos:/home/coder/bench/casos
       - controle:/controle
       - /var/run/docker.sock:/var/run/docker.sock
       - ix-data:/influxdb-dados:ro  # X2: o hub lê os Parquet do InfluxDB direto do volume
@@ -61,9 +75,10 @@ services:
       influxdb: { condition: service_healthy }
 
   historico:  # carrega a base `historico` uma vez, como o boot das EC2
-    image: bench-hub:local
+    image: ghcr.io/labzinho/clickhouse-influxdb-benchmark-lab-docker-image:latest
     environment: *bench-env
     entrypoint: ["bench", "historico"]
+    volumes: *harness
     restart: "no"
     depends_on:
       hub: { condition: service_started }
@@ -84,7 +99,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.7.3
     volumes:
-      - ./config/prometheus/prometheus-local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ambiente/config/prometheus/prometheus-local.yml:/etc/prometheus/prometheus.yml:ro
 
   grafana:
     image: grafana/grafana:13.0
@@ -98,8 +113,8 @@ services:
       CLICKHOUSE_HOST: clickhouse
       INFLUXDB_HOST: influxdb
     volumes:
-      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./ambiente/config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ambiente/config/grafana/dashboards:/var/lib/grafana/dashboards:ro
 
 volumes:
   ch-data:

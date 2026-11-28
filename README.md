@@ -3,7 +3,7 @@ Author: Prof. Barbosa<br>
 Contact: infobarbosa@gmail.com<br>
 Github: [infobarbosa](https://github.com/infobarbosa)
 
-> **Em construção.** O laboratório está completo e foi ensaiado de ponta a ponta com o `launch-lab.sh` em 23 e 24/11/2026: E0 a E10 e os extras X1 a X5 rodaram nas três EC2, e as saídas esperadas deste README são as desse ensaio (detalhes em [`prototipo/RESULTADOS.md`](prototipo/RESULTADOS.md)). Falta publicar a imagem do hub no `ghcr.io`; até lá, cada hub constrói a sua no boot (o ambiente fica pronto em ~5 min).
+> **Em construção.** O laboratório está completo e foi ensaiado de ponta a ponta com o `launch-lab.sh` em 23 e 24/11/2026: E0 a E10 e os extras X1 a X5 rodaram nas três EC2, e as saídas esperadas deste README são as desse ensaio.
 >
 > **Planeje a aula pelo relógio:** o E8 precisa da base `historico` já persistida em Parquet, o que acontece ~1 h depois do boot (seção [E1.2](#e1-carga-histórica-em-lote--disco)). Suba o ambiente no início da aula e chegue ao E8 depois disso.
 
@@ -22,7 +22,7 @@ Ao final você terá:
 5. Conduzido um benchmark honesto: gerador que não é gargalo, aquecimento, repetições e percentis;
 6. Montado uma **matriz de decisão** com evidências e defendido uma escolha num estudo de caso.
 
-> **Pré-requisitos recomendados:** os laboratórios [clickhouse-columnstore-demo](https://github.com/infobarbosa/clickhouse-columnstore-demo) e [influxdb-timeseries-demo](https://github.com/infobarbosa/influxdb-timeseries-demo). A Parte I traz uma revisão curta de cada um.
+> **Pré-requisitos recomendados:** os laboratórios [clickhouse-columnstore-demo](https://github.com/labzinho/clickhouse-columnstore-demo) e [influxdb-timeseries-demo](https://github.com/labzinho/influxdb-timeseries-demo). A Parte I traz uma revisão curta de cada um.
 
 ### Como este laboratório funciona
 Cada experimento segue o mesmo roteiro: **pergunta → seu palpite → comando → o que observar → por quê**. Antes de rodar o comando, **anote o seu palpite** em [`caderno/previsoes.md`](caderno/previsoes.md). Errar o palpite é parte do método: é ali que a arquitetura de cada banco se revela.
@@ -124,7 +124,7 @@ Este laboratório usa **três instâncias EC2 `m5.xlarge`** (4 vCPU, 16 GB, sem 
 |---|---|
 | `lab-bench-clickhouse-<data-hora>` | ClickHouse 26.10 (configuração padrão) + `node_exporter` |
 | `lab-bench-influxdb-<data-hora>` | InfluxDB 3 Core 3.12 (configuração padrão) + `node_exporter` |
-| `lab-bench-hub-<data-hora>` | code-server, o harness `bench`, `clickhouse-client`, `influxdb3`, DuckDB, Prometheus e Grafana |
+| `lab-bench-hub-<data-hora>` | code-server, o harness `bench`, DuckDB, Prometheus e Grafana |
 
 Você só abre o **hub**. Cada banco tem uma máquina inteira para si, então a CPU e a memória que você vê no Grafana são do banco, sem a concorrência do outro.
 
@@ -140,7 +140,7 @@ Você só abre o **hub**. Cada banco tem uma máquina inteira para si, então a 
 
 ### Passo 2: Executar o script de provisionamento
 ```
-curl -sS https://raw.githubusercontent.com/infobarbosa/clickhouse-influxdb-benchmark/main/launch-lab.sh | bash
+curl -sS https://raw.githubusercontent.com/labzinho/clickhouse-influxdb-benchmark/main/launch-lab.sh | bash
 ```
 
 O script:
@@ -768,6 +768,14 @@ Os extras usam o mesmo harness e podem ser feitos em casa.
 | X4 | `bench run x4`: tamanho do lote | pontos/s com lotes de 1 a 100 mil pontos, no ClickHouse (com e sem `async_insert`) e no InfluxDB; o "joelho" da curva, as parts que se acumulam e o limite de 10 MB por requisição do InfluxDB, que recusa os lotes de 100 mil pontos |
 | X5 | `bench run x5`: cache frio × quente | o E8 com os caches esvaziados antes de cada execução (o do banco e, nas EC2, o do sistema operacional) contra as mesmas consultas repetidas: quanto da latência é disco |
 
+### Como o ambiente garante as condições do benchmark
+
+A pasta [`ambiente/`](ambiente/) não faz parte do roteiro, mas responde a uma pergunta que todo benchmark deveria responder: **como as condições foram controladas?**
+
+- [`ambiente/infra/db-up.sh`](ambiente/infra/db-up.sh) sobe cada banco com a **configuração padrão**, numa máquina só dele, com um `node_exporter` ao lado.
+- [`ambiente/infra/agente.py`](ambiente/infra/agente.py) é o agente que roda em cada máquina de banco e atende o hub: reinicia o InfluxDB com outras flags (E8), esvazia os caches do banco e do sistema operacional (X5) e entrega os arquivos Parquet (X2).
+- [`ambiente/config/`](ambiente/config/) tem o Prometheus e os dashboards do Grafana que você usou durante os experimentos.
+
 ---
 
 ## Fechamento: a matriz de decisão
@@ -807,13 +815,13 @@ Fora do horário de aula, é possível rodar o laboratório numa máquina com Do
 > **Os números não são comparáveis aos da EC2.** Localmente, os dois bancos e o gerador dividem a mesma máquina, e o hardware é outro. As conclusões qualitativas (quem vence, ordem de grandeza) costumam se manter; os números absolutos, não.
 
 ```
-git clone https://github.com/infobarbosa/clickhouse-influxdb-benchmark.git
+git clone https://github.com/labzinho/clickhouse-influxdb-benchmark.git
 cd clickhouse-influxdb-benchmark
-docker compose up -d --build
+docker compose up -d
 
 ```
 
-Na primeira vez, o `--build` constrói a imagem do hub (alguns minutos). O serviço `historico` carrega a base `historico` sozinho e termina; acompanhe com `docker compose logs -f historico`.
+Na primeira vez, o Docker baixa a imagem do hub (~2 GB). O código do harness não vem na imagem: o `compose.yaml` monta as pastas `bench/`, `sql/`, `dados/`, `caderno/` e `casos/` desta cópia do repositório, então o que você editar aqui é o que o hub executa. O serviço `historico` carrega a base `historico` sozinho e termina; acompanhe com `docker compose logs -f historico`.
 
 Acesse a IDE em `http://localhost:8080` e o Grafana em `http://localhost:3000`, e siga o tutorial a partir do [Passo 3](#passo-3-acessar-a-ide).
 

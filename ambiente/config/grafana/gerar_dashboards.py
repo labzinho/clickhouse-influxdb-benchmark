@@ -1,15 +1,15 @@
 """Gera os dashboards do Grafana. Rode de novo depois de mudar sql/*/e07.sql:
-   python3 config/grafana/gerar_dashboards.py
+   python3 ambiente/config/grafana/gerar_dashboards.py
 """
 import json
 import pathlib
 import sys
 
-RAIZ = pathlib.Path(__file__).resolve().parents[2]
+RAIZ = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(RAIZ))
 from bench import config  # noqa: E402
 
-OUT = RAIZ / "config/grafana/dashboards"
+OUT = RAIZ / "ambiente/config/grafana/dashboards"
 PROM = {"type": "prometheus", "uid": "prometheus"}
 CH = {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
 IX = {"type": "influxdb", "uid": "influxdb"}
