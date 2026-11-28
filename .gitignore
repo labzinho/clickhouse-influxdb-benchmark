@@ -2,6 +2,5 @@ data/
 results/
 .venv/
 __pycache__/
-prototipo/.state/
 diagramas/gerador/node_modules/
 diagramas/gerador/prev/

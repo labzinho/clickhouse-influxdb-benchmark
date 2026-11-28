@@ -1,3 +1,0 @@
-experimento,banco,variacao,metrica,valor
-e08,influxdb,parquet_padrao,erro,"External error: Query would scan 432 Parquet files, exceeding the file limit. InfluxDB 3 Core caps file access to prevent performance degradation and memory iss"
-e08,influxdb,parquet_padrao,parquet_arquivos,4321

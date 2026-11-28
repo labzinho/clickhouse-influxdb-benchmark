@@ -1,9 +1,0 @@
-experimento,banco,variacao,metrica,valor
-e08,influxdb,limite5000,linhas_resultado,310
-e08,influxdb,limite5000,p50_ms,1456.3167679998514
-e08,influxdb,limite5000,p95_ms,1464.306126449901
-e08,influxdb,limite5000,p99_ms,1465.6930260897389
-e08,influxdb,limite5000,parquet_arquivos,4320
-e08,influxdb,limite5000,cpu_avg_pct,77.27761547782147
-e08,influxdb,limite5000,cpu_max_pct,82.47422680411773
-e08,influxdb,limite5000,mem_max_gib,0.9446640014648438
