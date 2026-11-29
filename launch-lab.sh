@@ -4,7 +4,7 @@
 # Autor: Prof. Barbosa (infobarbosa@gmail.com)
 # Repositório: https://github.com/labzinho/clickhouse-influxdb-benchmark
 #
-# Cria TRÊS instâncias EC2 (m5.xlarge): uma para o ClickHouse, uma para o InfluxDB 3 Core
+# Cria TRÊS instâncias EC2 (r5.large: 2 vCPU, 16 GB): uma para o ClickHouse, uma para o InfluxDB 3 Core
 # e o hub (code-server + harness + Prometheus + Grafana). Os bancos sobem primeiro; o hub
 # recebe os IPs privados deles.
 #
@@ -14,6 +14,7 @@
 #   HUB_IMAGE             imagem do hub completa (padrão: ghcr.io/labzinho/...:${IMAGE_TAG})
 #   INSTANCE_PROFILE      perfil IAM das instâncias (padrão: LabInstanceProfile se existir na
 #                         conta, como no AWS Academy; vazio = nenhum)
+#   INSTANCE_TYPE         tipo das três instâncias (padrão: r5.large; as saídas do README são desse tipo)
 #   EXTRA_TAGS            tags extras, no formato da AWS CLI: {Key=Project,Value=x},...
 #   AUTO_TERMINATE_MIN    se definido, cada instância se encerra sozinha após N minutos
 #   KEY_NAME              key pair para acesso SSH às instâncias (padrão: nenhuma)
@@ -59,7 +60,9 @@ if [ -z "${VPC_ID}" ] || [ "${VPC_ID}" == "None" ]; then
 fi
 echo -e "  -> VPC Padrão: ${BOLD}${VPC_ID}${NC}"
 
-INSTANCE_TYPE="m5.xlarge"
+# r5.large (2 vCPU, 16 GB, sem burst de CPU): o AWS Academy (Learner Lab) só permite instâncias
+# até "large", e os bancos precisam dos 16 GB (o InfluxDB segura dados recentes em memória).
+INSTANCE_TYPE="${INSTANCE_TYPE:-r5.large}"
 AZS=$(aws ec2 describe-instance-type-offerings --region "${AWS_REGION}" --location-type availability-zone \
     --filters "Name=instance-type,Values=${INSTANCE_TYPE}" --query "InstanceTypeOfferings[].Location" \
     --output text | tr '\t' ',')
@@ -274,5 +277,5 @@ echo -e "-------------------------------------------------------------------"
 echo -e " ${BOLD}TEMPO DE INICIALIZAÇÃO:${NC} o hub instala o Docker, baixa a imagem e,"
 echo -e " depois que os bancos respondem, carrega o histórico de 30 dias."
 echo -e " -> ${BOLD}A IDE fica disponível em 5 a 10 minutos.${NC} Aproveite para ler a Parte I."
-echo -e " -> ${BOLD}Custo:${NC} cerca de US\$ 0,58/h pelas três. Pare as três ao terminar."
+echo -e " -> ${BOLD}Custo:${NC} cerca de US\$ 0,38/h pelas três. Pare as três ao terminar."
 echo -e "${GREEN}${BOLD}===================================================================${NC}\n"

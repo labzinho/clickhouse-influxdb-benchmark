@@ -40,8 +40,8 @@ els.push(box("lvc", 1010, Y + 140, 330, H, "Last Value Cache\núltimo valor de c
 els.push(arrow("lq", "lvc", 1175, Y + 70, 0, 70, IX));
 
 els.push(box(null, 20, Y + 400, 1320, 92,
-  "Medido no protótipo (30 dias, m5.xlarge): ClickHouse 0,4 s · InfluxDB com tudo no buffer 177 s ·\n" +
-  "em Parquet com o limite padrão: recusa · em Parquet com limite de 5.000 arquivos: 1,5 s.\n" +
+  "Medido no ensaio (30 dias, r5.large): ClickHouse ~1 s · InfluxDB com tudo no buffer 182 s ·\n" +
+  "em Parquet com o limite padrão: recusa · em Parquet com limite de 5.000 arquivos: 2,5 s.\n" +
   "O buffer brilha no dado recente (E3, E6, E7); no histórico longo, contam o Parquet e a compactação.", NOTE, { fontSize: 17, strokeWidth: 1 }));
 els.push(text(20, Y + 520, "Os dois evitam ler o que não precisam: o ClickHouse pela ordem dentro da part, o InfluxDB pelo tempo de cada arquivo.", 21));
 
