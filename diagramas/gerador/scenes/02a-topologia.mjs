@@ -15,17 +15,17 @@ els.push(...frame(300, 70, 1180, 650, "AWS us-east-1 · VPC padrão · mesma sub
 els.push(...frame(330, 112, 1120, 588, "Security Group do lab: tráfego livre entre as três (regra autorreferenciada)", SG, { titleSize: 16 }));
 
 // hub
-els.push(...frame(360, 160, 420, 500, "lab-bench-hub (m5.xlarge)", HUB, { titleSize: 17 }));
+els.push(...frame(360, 160, 420, 500, "lab-bench-hub (r5.large)", HUB, { titleSize: 17 }));
 const hub = [["code-server  :8080", WHITE], ["Grafana  :3000", WHITE], ["Prometheus  :9090", WHITE],
   ["harness bench (Python)", NOTE], ["nginx nulo  :8099  (E0)", { s: GRAY.s, b: GRAY.b }]];
 hub.forEach(([t, c], i) => els.push(box(`h${i}`, 380, 206 + i * 86, 380, 64, t, c, { fontSize: 17 })));
 els.push(arr(240, 230, 380, 238, WHITE, { start: { id: "al" }, end: { id: "h0" } }));
 
 // bancos
-els.push(...frame(880, 160, 540, 220, "lab-bench-clickhouse (m5.xlarge)", CH, { titleSize: 17 }));
+els.push(...frame(880, 160, 540, 220, "lab-bench-clickhouse (r5.large)", CH, { titleSize: 17 }));
 els.push(box("ch", 900, 210, 310, 84, "clickhouse-server\n:8123 HTTP · :9000 nativo", CH, { fontSize: 17 }));
 els.push(box("ne1", 1230, 210, 170, 84, "node_exporter\n:9100", GRAY, { fontSize: 16 }));
-els.push(...frame(880, 440, 540, 220, "lab-bench-influxdb (m5.xlarge)", IX, { titleSize: 17 }));
+els.push(...frame(880, 440, 540, 220, "lab-bench-influxdb (r5.large)", IX, { titleSize: 17 }));
 els.push(box("ix", 900, 490, 310, 84, "influxdb3 serve (Core)\n:8181 HTTP", IX, { fontSize: 17 }));
 els.push(box("ne2", 1230, 490, 170, 84, "node_exporter\n:9100", GRAY, { fontSize: 16 }));
 
@@ -40,6 +40,6 @@ els.push(text(1232, 582, "raspado pelo\nPrometheus do hub", 14, GRAY.s));
 els.push(box(null, 20, 750, 1460, 92,
   "Cada banco roda com a configuração padrão e tem a máquina inteira para si; o node_exporter mostra a CPU e a RAM do servidor sem\n" +
   "a concorrência do outro banco. Os IPs privados não mudam ao parar e ligar: o hub sempre acha os bancos (só o IP público do hub muda).\n" +
-  "Custo: ~US$ 0,58/h pelas três (no protótipo: US$ 1,26 em 2 h 06 min).", NOTE, { fontSize: 17, strokeWidth: 1 }));
+  "Custo: ~US$ 0,38/h pelas três (no ensaio completo do roteiro: ~US$ 0,45 em 1 h 12 min).", NOTE, { fontSize: 17, strokeWidth: 1 }));
 
 export default els;
